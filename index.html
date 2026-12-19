@@ -58,6 +58,10 @@ async function askModel(s){
  const response=await fetch(endpoint.replace(/\/$/, '')+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||('خطای سرور: '+response.status));
  if(!data.reply)throw new Error('پاسخ معتبری از سرور دریافت نشد.');
+ if(data.judged && Array.isArray(data.results)){
+   const raw=data.results.filter(x=>x.ok).map(x=>'【'+x.provider+' · '+x.model+'】\\n'+x.text).join('\\n\\n━━━━━━━━━━━━━━━━\\n\\n');
+   return 'پاسخ نهایی داوری‌شده توسط '+(data.judge||'موتور منتخب')+':\\n\\n'+data.reply+'\\n\\n════════════════\\nپاسخ‌های مستقل مدل‌ها برای مقایسه:\\n\\n'+raw;
+ }
  return data.reply;
 }
 $('#form').addEventListener('submit',async e=>{
