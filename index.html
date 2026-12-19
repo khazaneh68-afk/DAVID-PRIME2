@@ -28,33 +28,53 @@ button{border:0;border-radius:14px;padding:0 18px;background:var(--accent);color
 </style>
 </head>
 <body>
-<header><div class="logo">DP</div><div><h1>DAVID PRIME</h1><p>دستیار شخصی · نسخه آزمایشی ۰٫۳</p></div></header>
+<header><div class="logo">DP</div><div><h1>DAVID PRIME</h1><p>دستیار شخصی · نسخه آزمایشی ۰٫۴</p></div></header>
 <main>
-<div class="status" id="status">حافظه محلی فعال است · آماده به کار</div>
-<div class="tools"><button id="showMem">نمایش حافظه</button><button id="clearChat">پاک‌کردن گفتگو</button></div>
+<div class="status" id="status">حالت محلی · اتصال مدل زبانی تنظیم نشده</div>
+<div class="tools"><button id="showMem">نمایش حافظه</button><button id="setEndpoint">تنظیم اتصال هوش مصنوعی</button><button id="clearChat">پاک‌کردن گفتگو</button></div>
 <section id="chat" aria-live="polite">
-<div class="msg bot"><small>DAVID PRIME</small>سلام. من پوسته اولیه DAVID PRIME هستم. فعلاً می‌توانم یادداشت‌ها را روی همین گوشی ذخیره و جست‌وجو کنم. برای پاسخ‌گویی هوشمند واقعی، در مرحله بعد موتور زبانی را اضافه می‌کنیم.</div>
+<div class="msg bot"><small>DAVID PRIME</small>سلام. من DAVID PRIME هستم. می‌توانی یادداشت‌هایت را روی گوشی نگه داری. برای فعال‌کردن پاسخ‌گویی هوشمند، نشانی درگاه امن مدل را از بخش تنظیمات وارد کن.</div>
 </section>
-<form class="composer" id="form"><textarea id="input" rows="1" placeholder="پیامت را بنویس… (مثلاً: ذخیره هدف من ساخت DAVID PRIME است)" aria-label="پیام"></textarea><button type="submit">ارسال</button></form>
-<p class="note">یادداشت‌ها و گفتگوها در حافظه مرورگر همین دستگاه نگهداری می‌شوند. فعلاً به سرور ارسال نمی‌شوند. با پاک‌کردن داده‌های Safari ممکن است از بین بروند؛ نسخه پشتیبان هنوز پیاده‌سازی نشده است.</p>
+<form class="composer" id="form"><textarea id="input" rows="1" placeholder="پیامت را بنویس… (مثلاً: ذخیره هدف من ساخت DAVID PRIME است)" aria-label="پیام"></textarea><button id="send" type="submit">ارسال</button></form>
+<p class="note">یادداشت‌ها و تاریخچه گفتگو در حافظه مرورگر همین دستگاه نگهداری می‌شوند. متن گفتگو فقط هنگام استفاده از درگاه هوش مصنوعی برای تولید پاسخ به سرویس مدل ارسال می‌شود. کلید API باید فقط در تنظیمات محرمانه سرور نگهداری شود، نه در این صفحه یا مخزن GitHub.</p>
 </main>
 <script>
 const $=s=>document.querySelector(s), chat=$('#chat'), input=$('#input');
 const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return []}};
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let history=read('dp_chat');
 function add(text,who='bot'){const el=document.createElement('div');el.className='msg '+who;const label=document.createElement('small');label.textContent=who==='bot'?'DAVID PRIME':'شما';el.append(label,document.createTextNode(text));chat.append(el);el.scrollIntoView({behavior:'smooth',block:'end'});}
-function reply(q){
- const s=q.trim(); if(!s)return;
+function status(){const ready=!!localStorage.getItem('dp_endpoint');$('#status').textContent=ready?'حالت هوشمند · درگاه مدل تنظیم شده':'حالت محلی · اتصال مدل زبانی تنظیم نشده';}
+function replyLocal(s){
  let m=read('dp_mem'), lower=s.toLocaleLowerCase('fa');
  if(/^(ذخیره|یادداشت کن|به خاطر بسپار)\s*/.test(s)){const value=s.replace(/^(ذخیره|یادداشت کن|به خاطر بسپار)\s*/,'').trim();if(!value)return 'متن یادداشت خالی است.';m.push({id:Date.now(),text:value,at:new Date().toISOString()});write('dp_mem',m);return 'یادداشتت روی همین گوشی ذخیره شد. تعداد یادداشت‌ها: '+m.length;}
  if(/^(حافظه|خاطرات|یادداشت‌ها)$/.test(lower)){return m.length?m.map((x,i)=>(i+1)+'. '+x.text).join('\n'):'هنوز یادداشتی ذخیره نشده است.';}
  if(s.startsWith('جستجو ')){const term=s.slice(6).trim();const hits=m.filter(x=>x.text.includes(term));return hits.length?hits.map(x=>'• '+x.text).join('\n'):'موردی پیدا نکردم.';}
- if(s==='پاک کردن حافظه'){return 'برای جلوگیری از حذف تصادفی، پاک‌کردن کامل حافظه فعلاً از این نسخه انجام نمی‌شود.';}
- return 'پیامت را دریافت کردم، اما هنوز مدل زبانی متصل نیست؛ بنابراین نمی‌خواهم وانمود کنم که مثل یک هوش مصنوعی مولد می‌توانم استدلال کنم. فعلاً می‌توانی از دستورهای «ذخیره ...»، «خاطرات» و «جستجو ...» استفاده کنی.';
+ return null;
 }
-$('#form').addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(!q)return;add(q,'user');input.value='';add(reply(q));});
-$('#showMem').addEventListener('click',()=>add(reply('خاطرات')));
-$('#clearChat').addEventListener('click',()=>{chat.innerHTML='';add('گفتگوی نمایشی پاک شد. یادداشت‌های ذخیره‌شده دست‌نخورده باقی ماندند.');});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>$('#status').textContent='حافظه محلی فعال است · پوسته آفلاین آماده').catch(()=>$('#status').textContent='حافظه محلی فعال است · اجرای آفلاین هنوز در دسترس نیست'));}
+async function askModel(s){
+ const endpoint=localStorage.getItem('dp_endpoint'); if(!endpoint)return null;
+ const messages=[{role:'system',content:'You are DAVID PRIME, a helpful personal AI assistant. Reply in Persian unless the user asks for another language. Be clear, honest, practical, and never claim to have performed actions you did not perform.'},...history.slice(-12),{role:'user',content:s}];
+ const response=await fetch(endpoint.replace(/\/$/, '')+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||('خطای سرور: '+response.status));
+ if(!data.reply)throw new Error('پاسخ معتبری از سرور دریافت نشد.');
+ return data.reply;
+}
+$('#form').addEventListener('submit',async e=>{
+ e.preventDefault();const q=input.value.trim();if(!q)return;input.value='';add(q,'user');
+ const local=replyLocal(q);if(local!==null){add(local);return;}
+ const endpoint=localStorage.getItem('dp_endpoint');
+ if(!endpoint){add('هنوز مغز هوش مصنوعی متصل نشده است. ابتدا گزینه «تنظیم اتصال هوش مصنوعی» را بزن.');return;}
+ const pending=document.createElement('div');pending.className='msg bot';pending.textContent='در حال فکر کردن…';chat.append(pending);
+ $('#send').disabled=true;
+ try{const answer=await askModel(q);pending.textContent=answer;history.push({role:'user',content:q},{role:'assistant',content:answer});history=history.slice(-30);write('dp_chat',history);}
+ catch(err){pending.textContent='اتصال برقرار نشد: '+err.message;}
+ finally{$('#send').disabled=false;}
+});
+$('#setEndpoint').addEventListener('click',()=>{const current=localStorage.getItem('dp_endpoint')||'';const value=prompt('نشانی درگاه امن خودت را وارد کن. نمونه: https://your-worker.workers.dev\nفقط نشانی سرور؛ کلید API را اینجا وارد نکن.',current);if(value===null)return;const v=value.trim();if(v&&!/^https:\/\//i.test(v)){alert('نشانی باید با https:// شروع شود.');return;}if(v)localStorage.setItem('dp_endpoint',v.replace(/\/$/,''));else localStorage.removeItem('dp_endpoint');status();});
+$('#showMem').addEventListener('click',()=>add(replyLocal('خاطرات')));
+$('#clearChat').addEventListener('click',()=>{history=[];write('dp_chat',[]);chat.innerHTML='';add('تاریخچه گفتگو پاک شد. یادداشت‌های ذخیره‌شده دست‌نخورده باقی ماندند.');});
+history.forEach(x=>add(x.content,x.role==='user'?'user':'bot'));status();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').then(()=>{}).catch(()=>{}));}
 </script>
 </body></html>
