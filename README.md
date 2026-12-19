@@ -96,3 +96,10 @@ data/                Runtime memory (not committed)
 ## Privacy and security
 
 The repository is public. Never commit passwords, API keys, personal secrets, or runtime memory. Browser chat history stays in the device's local storage; messages are sent to the configured model server only when online AI is used. Do not send sensitive information to a model provider unless you have reviewed its data-handling terms.
+
+
+## Central answer judge (optional)
+
+The gateway can optionally synthesize the parallel model answers into one final answer. Set the Worker Variable `JUDGE_PROVIDER` to one of `openai`, `anthropic`, `gemini`, or `mistral`. The selected provider must already have its matching API secret and model variable configured. When more than one provider returns a successful answer, DAVID PRIME makes one additional request to the selected judge. The raw per-provider answers remain available in the JSON `results` field. If the judge is not configured or its request fails, the gateway falls back to the separate model answers.
+
+This is an AI-generated synthesis, not a guarantee of correctness or genuine consensus. Every user message is sent to each configured provider, and the synthesis request also sends the successful model answers to the selected judge. Do not send sensitive information unless you are comfortable with those providers processing it. Provider API usage may incur charges.
