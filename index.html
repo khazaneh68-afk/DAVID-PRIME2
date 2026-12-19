@@ -28,7 +28,7 @@ button{border:0;border-radius:14px;padding:0 18px;background:var(--accent);color
 </style>
 </head>
 <body>
-<header><div class="logo">DP</div><div><h1>DAVID PRIME</h1><p>دستیار شخصی چندموتوره · نسخه ۰٫۷</p></div></header>
+<header><div class="logo">DP</div><div><h1>DAVID PRIME</h1><p>دستیار شخصی چندموتوره · نسخه ۰٫۸</p></div></header>
 <main>
 <div class="status" id="status">درگاه چندموتوره · موتورهای متصل از سرور پاسخ می‌دهند</div>
 <div class="tools"><button id="showMem">نمایش حافظه</button><button id="setEndpoint">تنظیم اتصال هوش مصنوعی</button><button id="clearChat">پاک‌کردن گفتگو</button></div>
@@ -55,7 +55,7 @@ function replyLocal(s){
 async function askModel(s){
  const endpoint=localStorage.getItem('dp_endpoint'); if(!endpoint)return null;
  const messages=[{role:'system',content:'You are DAVID PRIME, a central multi-model assistant. Reply in Persian unless asked otherwise. Be clear, honest, and practical. The gateway may return separate answers from several AI providers; do not claim those answers are a verified consensus. Compare them, identify agreements and disagreements, and state uncertainty. Never claim actions you did not perform.'},...history.slice(-12),{role:'user',content:s}];
- const response=await fetch(endpoint.replace(/\/$/, '')+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+ const response=await fetch(endpoint.replace(/\/$/, '')+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(localStorage.getItem('dp_access_token')||'')},body:JSON.stringify({messages})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||('خطای سرور: '+response.status));
  if(!data.reply)throw new Error('پاسخ معتبری از سرور دریافت نشد.');
  if(data.judged && Array.isArray(data.results)){
@@ -75,7 +75,7 @@ $('#form').addEventListener('submit',async e=>{
  catch(err){pending.textContent='اتصال برقرار نشد: '+err.message;}
  finally{$('#send').disabled=false;}
 });
-$('#setEndpoint').addEventListener('click',()=>{const current=localStorage.getItem('dp_endpoint')||'';const value=prompt('نشانی درگاه امن خودت را وارد کن. نمونه: https://your-worker.workers.dev\nفقط نشانی سرور؛ کلید API را اینجا وارد نکن.',current);if(value===null)return;const v=value.trim();if(v&&!/^https:\/\//i.test(v)){alert('نشانی باید با https:// شروع شود.');return;}if(v)localStorage.setItem('dp_endpoint',v.replace(/\/$/,''));else localStorage.removeItem('dp_endpoint');status();});
+$('#setEndpoint').addEventListener('click',()=>{const current=localStorage.getItem('dp_endpoint')||'';const value=prompt('نشانی Worker را وارد کن. نمونه: https://david-prime-gateway.username.workers.dev',current);if(value===null)return;const v=value.trim();if(v&&!/^https:\/\//i.test(v)){alert('نشانی باید با https:// شروع شود.');return;}if(!v){localStorage.removeItem('dp_endpoint');localStorage.removeItem('dp_access_token');status();return;}const token=prompt('توکن محرمانه DAVID_ACCESS_TOKEN را وارد کن. این همان مقداری است که در Cloudflare به‌عنوان Secret ثبت می‌کنی.');if(token===null||!token.trim())return;localStorage.setItem('dp_endpoint',v.replace(/\/$/,''));localStorage.setItem('dp_access_token',token.trim());status();});
 $('#showMem').addEventListener('click',()=>add(replyLocal('خاطرات')));
 $('#clearChat').addEventListener('click',()=>{history=[];write('dp_chat',[]);chat.innerHTML='';add('تاریخچه گفتگو پاک شد. یادداشت‌های ذخیره‌شده دست‌نخورده باقی ماندند.');});
 history.forEach(x=>add(x.content,x.role==='user'?'user':'bot'));status();
