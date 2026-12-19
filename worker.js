@@ -14,7 +14,7 @@ function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : "null",
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin"
   };
 }
@@ -104,6 +104,7 @@ export default {
     }
     if (origin !== ALLOWED_ORIGIN) return json({ error: "Origin not allowed." }, 403, cors);
     if (request.method !== "POST" || url.pathname !== "/chat") return json({ error: "Not found." }, 404, cors);
+    if (!env.DAVID_ACCESS_TOKEN || request.headers.get("Authorization") !== "Bearer " + env.DAVID_ACCESS_TOKEN) return json({ error: "دسترسی غیرمجاز است. توکن اتصال را بررسی کن." }, 401, cors);
     const providers = getProviders(env);
     if (!providers.length) return json({ error: "هیچ موتور هوش مصنوعی تنظیم نشده است. کلید و شناسه مدل حداقل یک ارائه‌دهنده را در تنظیمات Worker قرار بده." }, 503, cors);
     let body;
