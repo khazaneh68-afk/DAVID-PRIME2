@@ -28,12 +28,12 @@ button{border:0;border-radius:14px;padding:0 18px;background:var(--accent);color
 </style>
 </head>
 <body>
-<header><div class="logo">DP</div><div><h1>DAVID PRIME</h1><p>دستیار شخصی · نسخه آزمایشی ۰٫۴</p></div></header>
+<header><div class="logo">DP</div><div><h1>DAVID PRIME</h1><p>دستیار شخصی چندموتوره · نسخه ۰٫۷</p></div></header>
 <main>
-<div class="status" id="status">حالت محلی · اتصال مدل زبانی تنظیم نشده</div>
+<div class="status" id="status">درگاه چندموتوره · موتورهای متصل از سرور پاسخ می‌دهند</div>
 <div class="tools"><button id="showMem">نمایش حافظه</button><button id="setEndpoint">تنظیم اتصال هوش مصنوعی</button><button id="clearChat">پاک‌کردن گفتگو</button></div>
 <section id="chat" aria-live="polite">
-<div class="msg bot"><small>DAVID PRIME</small>سلام. من DAVID PRIME هستم. می‌توانی یادداشت‌هایت را روی گوشی نگه داری. برای فعال‌کردن پاسخ‌گویی هوشمند، نشانی درگاه امن مدل را از بخش تنظیمات وارد کن.</div>
+<div class="msg bot"><small>DAVID PRIME</small>سلام. من DAVID PRIME هستم. حافظه محلی و زبان اختصاصی من از موتورهای هوش مصنوعی جدا هستند. پس از اتصال درگاه، پاسخ مدل‌های پیکربندی‌شده را کنار هم دریافت می‌کنی.</div>
 </section>
 <form class="composer" id="form"><textarea id="input" rows="1" placeholder="پیامت را بنویس… (مثلاً: ذخیره هدف من ساخت DAVID PRIME است)" aria-label="پیام"></textarea><button id="send" type="submit">ارسال</button></form>
 <p class="note">یادداشت‌ها و تاریخچه گفتگو در حافظه مرورگر همین دستگاه نگهداری می‌شوند. متن گفتگو فقط هنگام استفاده از درگاه هوش مصنوعی برای تولید پاسخ به سرویس مدل ارسال می‌شود. کلید API باید فقط در تنظیمات محرمانه سرور نگهداری شود، نه در این صفحه یا مخزن GitHub.</p>
@@ -44,7 +44,7 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return
 const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let history=read('dp_chat');
 function add(text,who='bot'){const el=document.createElement('div');el.className='msg '+who;const label=document.createElement('small');label.textContent=who==='bot'?'DAVID PRIME':'شما';el.append(label,document.createTextNode(text));chat.append(el);el.scrollIntoView({behavior:'smooth',block:'end'});}
-function status(){const ready=!!localStorage.getItem('dp_endpoint');$('#status').textContent=ready?'حالت هوشمند · درگاه مدل تنظیم شده':'حالت محلی · اتصال مدل زبانی تنظیم نشده';}
+function status(){const ready=!!localStorage.getItem('dp_endpoint');$('#status').textContent=ready?'درگاه چندموتوره · اتصال تنظیم شده':'حالت محلی · درگاه چندموتوره تنظیم نشده';}
 function replyLocal(s){
  let m=read('dp_mem'), lower=s.toLocaleLowerCase('fa');
  if(/^(ذخیره|یادداشت کن|به خاطر بسپار)\s*/.test(s)){const value=s.replace(/^(ذخیره|یادداشت کن|به خاطر بسپار)\s*/,'').trim();if(!value)return 'متن یادداشت خالی است.';m.push({id:Date.now(),text:value,at:new Date().toISOString()});write('dp_mem',m);return 'یادداشتت روی همین گوشی ذخیره شد. تعداد یادداشت‌ها: '+m.length;}
@@ -54,7 +54,7 @@ function replyLocal(s){
 }
 async function askModel(s){
  const endpoint=localStorage.getItem('dp_endpoint'); if(!endpoint)return null;
- const messages=[{role:'system',content:'You are DAVID PRIME, a helpful personal AI assistant. Reply in Persian unless the user asks for another language. Be clear, honest, practical, and never claim to have performed actions you did not perform.'},...history.slice(-12),{role:'user',content:s}];
+ const messages=[{role:'system',content:'You are DAVID PRIME, a central multi-model assistant. Reply in Persian unless asked otherwise. Be clear, honest, and practical. The gateway may return separate answers from several AI providers; do not claim those answers are a verified consensus. Compare them, identify agreements and disagreements, and state uncertainty. Never claim actions you did not perform.'},...history.slice(-12),{role:'user',content:s}];
  const response=await fetch(endpoint.replace(/\/$/, '')+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
  const data=await response.json();if(!response.ok)throw new Error(data.error||('خطای سرور: '+response.status));
  if(!data.reply)throw new Error('پاسخ معتبری از سرور دریافت نشد.');
