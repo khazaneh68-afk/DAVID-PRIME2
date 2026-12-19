@@ -4,6 +4,12 @@
 
 ## Current status
 
+### v0.7 — multi-provider orchestration
+- Gateway can call OpenAI, Anthropic Claude, Google Gemini, and Mistral in parallel.
+- It returns each configured model's answer with its provider/model label and reports partial failures.
+- Providers are optional: only those with both a server-side API key and model ID are called.
+- No provider credentials are configured by this commit; the gateway is not deployed automatically.
+
 ### v0.6 — local model architecture documented
 - Added LOCAL_MODEL.md with the native iOS inference plan and device constraints
 - Identified a small Core ML runtime candidate; no native app is built or installed yet
@@ -37,19 +43,27 @@ Changing the model provider should require changing server configuration, not re
 
 **Important:** provider-neutral does not mean unlimited or free. A hosted provider may impose quotas or fees. A self-hosted model avoids a third-party per-request quota, but still requires hardware, electricity, internet access, and maintenance. Running a capable always-on GPU server at zero cost cannot be guaranteed.
 
-## Configure a compatible model server (optional)
+## Configure multi-provider AI (optional)
 
-The gateway is source code only. GitHub Pages cannot run server-side JavaScript, so `worker.js` must be deployed to a server runtime such as Cloudflare Workers.
+The gateway is source code only. GitHub Pages cannot run server-side JavaScript, so deploy `worker.js` to a server runtime such as Cloudflare Workers.
 
-Set these values in the server's environment/secrets:
-- `AI_BASE_URL`: HTTPS base URL for an OpenAI-compatible API, such as `https://host.example/v1`
-- `AI_API_KEY`: secret key for that server; never commit it to GitHub or put it in browser code
-- `AI_MODEL`: model identifier accepted by that server
-- `AI_MAX_TOKENS`: optional output limit (default 1200, maximum 4000)
+Add API keys as **Worker Secrets** (never plain variables, GitHub files, or browser settings):
+- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
+- `GEMINI_API_KEY`
+- `MISTRAL_API_KEY`
+
+Add the matching model IDs as Worker variables:
+- `OPENAI_MODEL`
+- `ANTHROPIC_MODEL`
+- `GEMINI_MODEL`
+- `MISTRAL_MODEL`
+
+The gateway calls every provider that has both its key and model ID configured, in parallel. It returns separately labelled answers and reports providers that failed. You can start with one provider and add others later. Each provider requires its own account, API access, and may charge usage or impose quotas. This does not grant access to private data, hidden conversations, or another company's training corpus.
 
 The app's **تنظیم اتصال هوش مصنوعی** setting expects only the deployed gateway URL, not a provider URL or API key.
 
-The current gateway is a personal prototype. Its CORS origin check is not user authentication and does not protect a publicly exposed endpoint against non-browser clients. Before wider use, add an access token or another proper authentication layer, rate limiting, request logging with privacy safeguards, and abuse protection.
+The current gateway is a personal prototype. Its CORS origin check is not user authentication and does not protect a publicly exposed endpoint against non-browser clients. Before wider use, add an access token, rate limiting, and abuse protection.
 
 ## Publish the iPhone app
 
