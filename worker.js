@@ -51,12 +51,15 @@ export default {
       return Response.json({ error: "Expected 1–14 chat messages." }, { status: 400, headers: cors });
     }
 
-    const messages = body.messages.map((item) => {
-      if (!item || !["system", "user", "assistant"].includes(item.role) || typeof item.content !== "string") {
-        throw new Error("Invalid message format.");
-      }
-      return { role: item.role, content: item.content.slice(0, 10000) };
-    });
+    if (body.messages.some((item) =>
+      !item || !["system", "user", "assistant"].includes(item.role) || typeof item.content !== "string"
+    )) {
+      return Response.json({ error: "Invalid message format." }, { status: 400, headers: cors });
+    }
+    const messages = body.messages.map((item) => ({
+      role: item.role,
+      content: item.content.slice(0, 10000)
+    }));
 
     try {
       const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
