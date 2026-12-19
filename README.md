@@ -1,72 +1,80 @@
 # DAVID PRIME
 
-**An offline-first personal assistant project with its own small programming language and iPhone-friendly web app.**
+**An offline-first personal assistant project with its own memory layer, command language, and iPhone-friendly web app.**
 
 ## Current status
 
-### v0.4 — secure model gateway prepared
+### v0.5 — provider-neutral AI gateway
 - Persian, right-to-left mobile chat interface
 - Browser-local notes and chat history
-- Configurable HTTPS gateway URL (no API key in browser code)
-- `worker.js`: Cloudflare Worker gateway for Groq chat completions
-- Server-side secret expected as `GROQ_API_KEY`
-- The gateway uses `openai/gpt-oss-20b`; provider availability and free-tier limits depend on the account
-- The gateway is source code only: it is **not deployed yet**
+- Configurable HTTPS gateway URL
+- `worker.js` is no longer tied to Groq
+- The gateway accepts any trusted server implementing the OpenAI-compatible Chat Completions format
+- Provider settings are server-side: `AI_BASE_URL`, `AI_API_KEY`, and `AI_MODEL`
+- No provider has been selected or connected yet; the gateway source is not deployed
 
 ### v0.3 — mobile web app shell
 - Installable PWA manifest and offline app-shell cache
 - Local browser storage for notes and basic note search
 
 ### v0.2 — offline core
-- Local JSON memory in `data/memory.json`
-- Add, list, search, edit, and delete individual memories
-- Persian command aliases and a safe allow-list parser
+- Local JSON memory and a safe command parser
+- Persian command aliases
+
+## Architecture and independence
+
+DAVID PRIME is being built in layers so its identity, interface, memory, and command language do not depend on one model company.
+
+1. **DAVID PRIME Core:** app interface, local memory, conversation handling, and its own command language.
+2. **Model Adapter:** a replaceable interface between the core and a language model.
+3. **Model Runtime:** can be a hosted API, a self-hosted open-weight model, or a supported on-device model.
+
+Changing the model provider should require changing server configuration, not rewriting the app. A compatible endpoint must implement the OpenAI-style `POST /chat/completions` request and return `choices[0].message.content`.
+
+**Important:** provider-neutral does not mean unlimited or free. A hosted provider may impose quotas or fees. A self-hosted model avoids a third-party per-request quota, but still requires hardware, electricity, internet access, and maintenance. Running a capable always-on GPU server at zero cost cannot be guaranteed.
+
+## Configure a compatible model server (optional)
+
+The gateway is source code only. GitHub Pages cannot run server-side JavaScript, so `worker.js` must be deployed to a server runtime such as Cloudflare Workers.
+
+Set these values in the server's environment/secrets:
+- `AI_BASE_URL`: HTTPS base URL for an OpenAI-compatible API, such as `https://host.example/v1`
+- `AI_API_KEY`: secret key for that server; never commit it to GitHub or put it in browser code
+- `AI_MODEL`: model identifier accepted by that server
+- `AI_MAX_TOKENS`: optional output limit (default 1200, maximum 4000)
+
+The app's **تنظیم اتصال هوش مصنوعی** setting expects only the deployed gateway URL, not a provider URL or API key.
+
+The current gateway is a personal prototype. Its CORS origin check is not user authentication and does not protect a publicly exposed endpoint against non-browser clients. Before wider use, add an access token or another proper authentication layer, rate limiting, request logging with privacy safeguards, and abuse protection.
 
 ## Publish the iPhone app
 
-GitHub Pages should be enabled for this repository using branch `main` and folder `/ (root)`. Once the Pages deployment completes, open:
+Enable GitHub Pages for branch `main` and folder `/(root)`. After deployment, open:
 
 `https://khazaneh68-afk.github.io/DAVID-PRIME2/`
 
 In Safari, use Share → Add to Home Screen. The interface shell is cached for offline opening after its first successful load.
 
-## Activate the online AI (optional)
+## Offline and device limitations
 
-The repository includes `worker.js`, but GitHub Pages cannot run server-side JavaScript. Deploy the worker separately so the Groq API key stays private.
+The current web app can open its cached shell and manage local notes without a model connection. It does **not** currently run a generative language model offline. On-device inference needs a compatible iOS runtime and a model small enough for the device's available memory; this is a separate implementation task.
 
-1. Create a free Cloudflare account and open **Workers & Pages**.
-2. Create a Worker, choose the option to write/deploy code, and paste the complete contents of `worker.js`.
-3. In the Worker settings, open **Variables and Secrets** and add a secret named `GROQ_API_KEY`. Paste your key from the Groq Console. Never put this key in GitHub or in the app.
-4. Deploy the Worker and copy its `https://....workers.dev` address.
-5. Open DAVID PRIME on the iPhone, choose **تنظیم اتصال هوش مصنوعی**, and enter only the Worker URL (not the API key).
-
-The Worker allows requests only from this project's GitHub Pages origin and forwards chat messages to Groq. It uses the model `openai/gpt-oss-20b`. Groq documents its chat-completions endpoint and model here:
-- https://console.groq.com/docs/quickstart
-- https://console.groq.com/docs/model/openai/gpt-oss-20b
-- https://console.groq.com/docs/rate-limits
-
-Groq offers a Free plan with limits; check the current limits in your own console. Free access is not guaranteed forever and may be restricted. Do not send sensitive or confidential information to a third-party model provider.
-
-## Important limitations
-
-This is not a model trained by this project. DAVID PRIME is our own interface, memory layer, command language, and integration gateway; the language model is supplied by the selected provider. The online model requires internet access. Offline use currently covers the app shell and local notes, not generative AI.
-
-The current iPhone web app stores notes, the conversation history, and the gateway URL in that Safari origin's local storage. Clearing website data may remove them. A backup/export feature and local on-device model integration are not implemented yet.
+The app stores notes, conversation history, and gateway URL in Safari local storage. Clearing website data may remove them. Export/backup and a local-model adapter are not implemented yet.
 
 ## Project structure
 
 ```text
-david.py             Python offline command core
-language.py          Safe parser for DAVID language
+david.py             Python offline command core (verify before relying on it)
+language.py          Safe parser for DAVID language (verify before relying on it)
 index.html           Persian mobile web interface
 manifest.webmanifest PWA install metadata
 sw.js                Offline app-shell cache
 icon.svg             App icon
-worker.js            Secure server-side model gateway (deploy separately)
-tests/               Automated tests
+worker.js            Provider-neutral model gateway
+tests/               Automated tests (verify before relying on them)
 data/                Runtime memory (not committed)
 ```
 
 ## Privacy and security
 
-The repository is public. Never commit passwords, API keys, personal secrets, or runtime memory. The Groq key belongs only in the Worker secret store. Browser chat history stays in the device's local storage; messages are sent to Groq only when online AI is used. This gateway is a personal prototype, not a hardened public multi-user service.
+The repository is public. Never commit passwords, API keys, personal secrets, or runtime memory. Browser chat history stays in the device's local storage; messages are sent to the configured model server only when online AI is used. Do not send sensitive information to a model provider unless you have reviewed its data-handling terms.
