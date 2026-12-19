@@ -4,6 +4,10 @@
 
 ## Current status
 
+### v0.6 — local model architecture documented
+- Added LOCAL_MODEL.md with the native iOS inference plan and device constraints
+- Identified a small Core ML runtime candidate; no native app is built or installed yet
+
 ### v0.5 — provider-neutral AI gateway
 - Persian, right-to-left mobile chat interface
 - Browser-local notes and chat history
